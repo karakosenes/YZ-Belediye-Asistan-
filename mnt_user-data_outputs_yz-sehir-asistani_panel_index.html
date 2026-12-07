@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yetkili Paneli (Demo)</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#F6F6F0;--g:#2F5D4C;--line:#DADDD3;--mut:#4A554E}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1F2A24}
+.top{display:flex;gap:8px;align-items:center;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}.top b{margin-right:auto}
+.demo{background:#FFF3D6;color:#5B4300;font-size:12px;padding:6px 16px;text-align:center}
+.wrap{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 85px)}@media(max-width:760px){.wrap{grid-template-columns:1fr;height:auto}}
+.list{overflow:auto;border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:6px}
+.det{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+button,select,input{font:inherit}button{cursor:pointer}
+.it{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;min-height:44px}.it.on{border-color:var(--g);background:#E4EAD9}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.k{font-size:12px;color:var(--mut)}.p{min-height:44px;border:0;border-radius:10px;background:var(--g);color:#fff;padding:0 16px;font-weight:600}
+.t{min-height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 14px}.t.on{background:var(--g);color:#fff}
+input[type=text],input[type=email],input[type=password],select{min-height:44px;border:1px solid #CFD3C8;border-radius:10px;padding:0 12px;background:#fff;width:100%}
+.mb{max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:6px}.m{background:#F1F3EC;border-radius:10px;padding:8px 10px;max-width:80%}.m.yetkili{background:#E4EAD9;align-self:flex-end}
+img{max-width:100%;max-height:260px;border-radius:10px;object-fit:cover}.row{display:flex;gap:8px}.lg{max-width:360px;margin:60px auto;display:flex;flex-direction:column;gap:10px;padding:0 16px}
+</style></head><body><div id="app"></div>
+<script>
+const sb=supabase.createClient('https://lbukrhgsglhmuaqvojgg.supabase.co','sb_publishable_Gabl1ZLIkCsAH1j2Ie9eLg_ZVtGbVm0');
+const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e};
+const app=document.getElementById('app'),TUR={sikayet:'Şikayet',oneri:'Öneri',soru:'Soru'},DUR=['Alındı','Birime iletildi','İnceleniyor','Sonuçlandı'];
+let P={list:[],sel:null,tab:'t',seen:new Set(),box:null};
+(async()=>{const{data:{session}}=await sb.auth.getSession();session?gate():login()})();
+function login(msg){const e=h('input',{type:'email',placeholder:'E-posta','aria-label':'E-posta'}),p=h('input',{type:'password',placeholder:'Parola','aria-label':'Parola'}),m=h('div',{class:'k',role:'alert'},msg||'');
+app.replaceChildren(h('div',{class:'lg'},h('b',{},'Yetkili Paneli (Demo)'),e,p,m,h('button',{class:'p',onclick:async()=>{const{error}=await sb.auth.signInWithPassword({email:e.value.trim(),password:p.value});error?m.textContent='Giriş başarısız: '+error.message:gate()}},'Giriş yap')))}
+async function gate(){const{data}=await sb.rpc('is_yetkili');if(!data){await sb.auth.signOut();return login('Bu hesabın yetkili erişimi yok.')}shell();await load();
+sb.channel('panel').on('postgres_changes',{event:'*',schema:'public',table:'talepler'},()=>load()).on('postgres_changes',{event:'INSERT',schema:'public',table:'mesajlar'},p=>{if(P.sel&&p.new.talep_id===P.sel.id)am(p.new)}).subscribe()}
+function shell(){app.replaceChildren(h('div',{class:'demo'},'Demo verisi: gerçek vatandaş bilgisi içermez.'),h('div',{class:'top'},h('b',{},'Yetkili Paneli'),h('button',{class:'t on',id:'b1',onclick:()=>tab('t')},'Talepler'),h('button',{class:'t',id:'b2',onclick:()=>tab('g')},'Sohbet günlüğü'),h('button',{class:'t',onclick:async()=>{await sb.auth.signOut();login()}},'Çıkış')),h('div',{class:'wrap'},h('div',{class:'list',id:'ls'}),h('div',{class:'det',id:'dt'})))}
+function tab(x){P.tab=x;b1.classList.toggle('on',x==='t');b2.classList.toggle('on',x==='g');x==='g'?gunluk():(drawList(),P.sel?detay(P.sel):dt.replaceChildren())}
+async function load(){const{data}=await sb.from('talepler').select('*').order('created_at',{ascending:false}).limit(200);P.list=data||[];if(P.sel)P.sel=P.list.find(t=>t.id===P.sel.id)||P.sel;if(P.tab==='t')drawList()}
+function drawList(){ls.replaceChildren(...(P.list.length?P.list.map(t=>h('button',{class:'it'+(P.sel&&P.sel.id===t.id?' on':''),onclick:()=>{P.sel=t;drawList();detay(t)}},h('b',{},t.no+' · '+TUR[t.tur]),h('div',{class:'k'},DUR[t.durum]+' · '+new Date(t.created_at).toLocaleString('tr-TR')),h('div',{},t.metin.slice(0,60)))):[h('div',{class:'k'},'Henüz talep yok.')]))}
+async function detay(t){const box=h('div',{class:'mb'});P.box=box;P.seen=new Set();
+const sel=h('select',{'aria-label':'Durum',onchange:async()=>{await sb.from('talepler').update({durum:+sel.value}).eq('id',t.id)}},...DUR.map((d,i)=>h('option',{value:i,selected:i===t.durum?'':null},d)));
+const info=h('div',{class:'card'},h('b',{},t.no+' · '+TUR[t.tur]),h('div',{},t.metin),h('div',{class:'k'},'Birim: '+(t.birim||'Çağrı Merkezi')+' · Gönderen: '+(t.anonim?'Anonim':(t.ad||'-')+' '+(t.tel||''))),h('div',{class:'k'},'Konum: '+(t.konum?(t.konum.lat?t.konum.lat+', '+t.konum.lng:t.konum.metin):'-')),h('label',{class:'k'},'Durum',sel));
+if(t.foto_yolu){const{data}=await sb.storage.from('fotograflar').createSignedUrl(t.foto_yolu,3600);if(data)info.append(h('img',{src:data.signedUrl,alt:'Vatandaş fotoğrafı'}))}
+const i=h('input',{type:'text','aria-label':'Yanıt',placeholder:'Vatandaşa yanıt yazın'});
+const f=h('form',{class:'row',onsubmit:async e=>{e.preventDefault();const v=i.value.trim();if(!v)return;i.value='';const r=await sb.from('mesajlar').insert({talep_id:t.id,yazan:'yetkili',metin:v}).select().single();if(r.data)am(r.data)}},i,h('button',{class:'p'},'Gönder'));
+dt.replaceChildren(info,h('div',{class:'card'},h('b',{},'Yazışma'),box,f));
+const r=await sb.from('mesajlar').select('*').eq('talep_id',t.id).order('id');(r.data||[]).forEach(am)}
+function am(m){if(P.seen.has(m.id)||!P.box)return;P.seen.add(m.id);P.box.append(h('div',{class:'m '+m.yazan},h('div',{class:'k'},m.yazan==='yetkili'?'Yetkili':'Vatandaş'),m.metin));P.box.scrollTop=P.box.scrollHeight}
+async function gunluk(){ls.replaceChildren();const{data}=await sb.from('sohbet_gunlugu').select('*').order('id',{ascending:false}).limit(150);
+dt.replaceChildren(h('div',{class:'card'},h('b',{},'Asistan sohbet günlüğü (son 150)'),...(data||[]).map(x=>h('div',{class:'m '+(x.rol==='asistan'?'yetkili':'')},h('div',{class:'k'},(x.rol==='asistan'?'Asistan':'Kullanıcı')+' · '+new Date(x.created_at).toLocaleString('tr-TR')),x.metin))))}
+</script></body></html>
