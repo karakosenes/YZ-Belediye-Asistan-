@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YZ Şehir Asistanı (Demo)</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#F6F6F0;--g:#2F5D4C;--line:#DADDD3;--mut:#4A554E}*{box-sizing:border-box}
+body{margin:0;background:#E9EAE3;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1F2A24}
+#app{max-width:430px;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column}
+.demo{background:#FFF3D6;color:#5B4300;font-size:12px;padding:6px 16px;text-align:center}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;height:52px}header b{font-size:17px}
+#log{flex:1;overflow:auto;padding:8px 16px;display:flex;flex-direction:column;gap:12px}
+.b{background:#fff;border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:12px 14px;max-width:88%;white-space:pre-wrap}
+.u{align-self:flex-end;background:var(--g);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;max-width:80%}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-direction:column;gap:8px;align-items:flex-start}button{font:inherit;cursor:pointer}
+.chip{min-height:44px;padding:0 16px;border:1px solid #CFD3C8;border-radius:22px;background:var(--bg);text-align:left}
+.p{min-height:48px;border:0;border-radius:24px;background:var(--g);color:#fff;font-weight:600}
+.l{min-height:44px;border:0;background:none;color:var(--g);font-weight:600;text-decoration:underline}
+input[type=text],input[type=tel],input[type=file]{width:100%;min-height:48px;border:1px solid #CFD3C8;border-radius:12px;padding:0 12px;font:inherit;background:#fff}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}label.row{flex-direction:row;align-items:center;gap:10px;min-height:44px}label.row input{width:22px;height:22px}
+.k{font-size:12px;color:var(--mut)}
+#f,.row2{display:flex;gap:8px}#f{margin:8px 16px 12px;background:#fff;border:1px solid var(--line);border-radius:28px;padding:6px 6px 6px 16px}
+#f input{flex:1;border:0;outline:0;min-height:44px;background:none;font:inherit}#f button{width:44px;height:44px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:18px}
+.p2{border:0;border-radius:12px;background:var(--g);color:#fff;padding:0 14px}
+.s{display:flex;gap:12px;align-items:center}.d{width:18px;height:18px;border-radius:50%;border:2px solid #CFD3C8;background:#fff}.d.on{background:var(--g);border-color:var(--g)}.d.cur{border-color:var(--g)}
+.mb{max-height:200px;overflow:auto;display:flex;flex-direction:column;gap:6px}.m{background:#F1F3EC;border-radius:10px;padding:8px 10px}.m.yetkili{background:#E4EAD9}
+img.pv{width:100%;max-height:160px;object-fit:cover;border-radius:12px}
+</style></head><body>
+<div id="app"><div class="demo">Demo: cevaplar ve veriler kurgusaldır. Gerçek kişisel bilgi girmeyin.</div>
+<header><b>YZ Şehir Asistanı</b><button class="l" id="tl" type="button">Taleplerim</button></header>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="q" aria-label="Mesajınız" placeholder="Ne öğrenmek istersin?" autocomplete="off"><button aria-label="Gönder">&#8593;</button></form></div>
+<script>
+const sb=supabase.createClient('https://lbukrhgsglhmuaqvojgg.supabase.co','sb_publishable_Gabl1ZLIkCsAH1j2Ie9eLg_ZVtGbVm0');
+const BIRIM=[['Temizlik İşleri Müdürlüğü',['çöp','konteyner','temizlik','atık','koku','moloz']],['Fen İşleri Müdürlüğü',['yol','çukur','asfalt','kaldırım','yaya','lamba','ışık','aydınlatma']],['Park ve Bahçeler Müdürlüğü',['park','ağaç','çim','bank','oyun','yeşil','budama']],['Su ve Kanalizasyon Müdürlüğü',['su','kanalizasyon','logar','rögar','taş','patlak','boru']],['Ulaşım Müdürlüğü',['otobüs','durak','ulaşım','sefer','hat']],['Zabıta Müdürlüğü',['zabıta','pazar','tezgah','gürültü','işgal','seyyar']],['İmar Müdürlüğü',['ruhsat','imar','iskan','yapı','inşaat','kaçak']],['Veteriner İşleri Müdürlüğü',['köpek','kedi','hayvan','sahipsiz']]];
+const lc=t=>t.toLocaleLowerCase('tr'),hit=(t,k)=>new RegExp('(^|[^a-zçğıöşü])'+k).test(t);
+const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e};
+const log=document.getElementById('log'),add=e=>{log.append(e);log.scrollTop=log.scrollHeight;return e};
+const bot=(...c)=>add(h('div',{class:'b'},...c)),me=t=>add(h('div',{class:'u'},t)),card=(...c)=>add(h('div',{class:'card'},...c));
+const btn=(t,f,c='p')=>h('button',{class:c,type:'button',onclick:f},t),chips=a=>add(h('div',{class:'chips'},...a.map(([t,f])=>h('button',{class:'chip',type:'button',onclick:f},t))));
+const kv=(k,v)=>h('div',{},h('div',{class:'k'},k),v);
+const sinif=t=>{t=lc(t);let b=null,n=0;for(const[ad,kw]of BIRIM){const s=kw.filter(k=>hit(t,k)).length;if(s>n){n=s;b=ad}}return b};
+const S={user:null,draft:null,mode:null,uid:null},H=[];
+(async()=>{let{data:{session}}=await sb.auth.getSession();if(!session){const{error}=await sb.auth.signInAnonymously();if(error)return bot('Bağlantı kurulamadı: '+error.message);session=(await sb.auth.getSession()).data.session}
+S.uid=session.user.id;bot('Merhaba, ben YZ Şehir Asistanı. Sorunuzu doğrudan yazabilir ya da bir sorun bildirebilirsiniz.');menu()})();
+function menu(){chips([['Bir sorun bildirmek istiyorum',()=>{me('Bir sorun bildirmek istiyorum');S.draft={tur:'sikayet',metin:null,foto:null,konum:null};S.mode='aciklama';bot('Sorunu kısaca yazar mısınız?')}]])}
+function handle(t){if(S.mode==='aciklama'){S.mode=null;S.draft.metin=t;return foto()}sohbet(t)}
+async function sohbet(t){H.push({rol:'kullanici',metin:t});const w=bot('...');
+const{data,error}=await sb.functions.invoke('asistan',{body:{mesajlar:H}});
+if(error||!data||!data.cevap){w.textContent='Şu an cevap veremiyorum, lütfen tekrar deneyin.';return}
+H.push({rol:'asistan',metin:data.cevap});w.textContent=data.cevap;
+if(data.niyet==='sikayet'){bot('Bunu bildirim olarak kaydetmemi ister misiniz?');chips([['Evet, bildir',()=>{me('Evet, bildir');S.draft={tur:'sikayet',metin:t,foto:null,konum:null};foto()}]])}
+if(data.niyet==='oneri'){bot('Bunu öneri olarak kaydetmemi ister misiniz?');chips([['Evet, kaydet',()=>{me('Evet, kaydet');S.draft={tur:'oneri',metin:t};auth()}]])}}
+function foto(){bot('Sorunun fotoğrafını ekleyebilirsiniz.');
+const c=card(h('input',{type:'file',accept:'image/*','aria-label':'Fotoğraf seç',onchange:ev=>{const f=ev.target.files[0];if(!f)return;S.draft.file=f;S.draft.prev=URL.createObjectURL(f);c.remove();card(h('img',{class:'pv',src:S.draft.prev,alt:'Eklenen fotoğraf'}));konum()}}),btn('Fotoğrafsız devam',()=>{c.remove();konum()},'l'))}
+function konum(){bot('Sorunun yerini belirlemek için konumunuzu yalnızca bu bildirim sırasında kullanırız.');
+const c=card(btn('İzin ver',()=>{if(!navigator.geolocation)return elle(c);navigator.geolocation.getCurrentPosition(p=>{S.draft.konum={lat:p.coords.latitude.toFixed(5),lng:p.coords.longitude.toFixed(5)};c.remove();auth()},()=>elle(c))}),btn('Mahalleyi yazarak gir',()=>elle(c),'l'))}
+function elle(c){c.remove();const i=h('input',{type:'text',placeholder:'Mahalle, cadde veya sokak'});const k=card(h('label',{},'Konum',i),btn('Devam',()=>{if(!i.value.trim())return;S.draft.konum={metin:i.value.trim()};k.remove();auth()}))}
+function auth(){if(S.user)return summary();bot('Bildiriminizi kaydetmek ve size dönüş yapabilmek için telefon numaranızı doğrulayalım.');
+const tel=h('input',{type:'tel',placeholder:'5__ ___ __ __'}),ad=h('input',{type:'text',placeholder:'Adınız ve soyadınız'}),ok=h('input',{type:'checkbox'}),msg=h('div',{class:'k',role:'alert'});
+const c=card(h('label',{},'Telefon',tel),h('label',{},'Ad soyad',ad),h('label',{class:'row'},ok,'Aydınlatma metnini okudum.'),msg,
+btn('Kod gönder',()=>{const d=tel.value.replace(/\D/g,'').replace(/^(90|0)/,'');if(!/^5\d{9}$/.test(d))return msg.textContent='Geçerli bir cep telefonu girin.';if(ad.value.trim().length<3)return msg.textContent='Ad soyad girin.';if(!ok.checked)return msg.textContent='Aydınlatma metnini onaylayın.';c.remove();kod(d,ad.value.trim())}),
+btn('Anonim olarak bildir',()=>{S.user={anon:true};c.remove();summary()},'l'),h('div',{class:'k'},'Demo: gerçek bilgi girmeyin. TC kimlik numarası istenmez.'))}
+function kod(d,ad){const i=h('input',{type:'text',placeholder:'6 haneli kod'}),msg=h('div',{class:'k',role:'alert'},'Demo: SMS gönderilmez, kod 123456.');
+const c=card(h('label',{},'SMS kodu',i),msg,btn('Doğrula',()=>{if(i.value.trim()!=='123456')return msg.textContent='Kod hatalı.';S.user={tel:'5** *** ** '+d.slice(-2),ad:ad.split(/\s+/).map(s=>s[0]+'***').join(' ')};c.remove();summary()}))}
+function summary(){const d=S.draft;d.birim=sinif(d.metin);bot('Bildiriminiz hazır. Göndermeden önce kontrol edin.');
+const c=card(kv('Tür',d.tur==='sikayet'?'Şikayet':'Öneri'),kv('Açıklama',d.metin),kv('Yönlendirilecek birim',d.birim||'Çağrı Merkezi (manuel yönlendirme)'),d.konum&&kv('Konum',d.konum.lat?d.konum.lat+', '+d.konum.lng:d.konum.metin),d.prev&&h('img',{class:'pv',src:d.prev,alt:'Eklenen fotoğraf'}),kv('Gönderen',S.user.anon?'Anonim':S.user.ad+' · '+S.user.tel),btn('Bildirimi gönder',()=>{c.remove();gonder()}))}
+async function gonder(){const d=S.draft,no='T-'+Math.random().toString(36).slice(2,7).toUpperCase();let fy=null;
+if(d.file&&d.file.size<4e6){const y=S.uid+'/'+no+'.jpg';const{error}=await sb.storage.from('fotograflar').upload(y,d.file,{contentType:d.file.type});if(!error)fy=y}
+const{data:t,error}=await sb.from('talepler').insert({no,tur:d.tur,metin:d.metin,birim:d.birim,konum:d.konum||null,foto_yolu:fy,anonim:!!S.user.anon,ad:S.user.ad||null,tel:S.user.tel||null}).select().single();
+if(error)return bot('Kaydedilemedi: '+error.message);bot('Bildiriminiz alındı.');add(takip(t));S.draft=null;menu()}
+function takip(t){const el=h('div',{class:'card'}),AD=['Alındı','Birime iletildi','İnceleniyor','Sonuçlandı'],steps=h('div',{class:'mb'}),box=h('div',{class:'mb'}),seen=new Set();
+const rs=()=>steps.replaceChildren(...AD.map((s,i)=>h('div',{class:'s'},h('span',{class:'d '+(i<t.durum||t.durum===3?'on':i===t.durum?'cur':'')}),s)));
+const am=m=>{if(seen.has(m.id))return;seen.add(m.id);box.append(h('div',{class:'m '+m.yazan},h('div',{class:'k'},m.yazan==='yetkili'?'Yetkili':'Siz'),m.metin));box.scrollTop=box.scrollHeight};
+rs();sb.from('mesajlar').select('*').eq('talep_id',t.id).order('id').then(r=>(r.data||[]).forEach(am));
+sb.channel('t'+t.id+Math.random()).on('postgres_changes',{event:'INSERT',schema:'public',table:'mesajlar',filter:'talep_id=eq.'+t.id},p=>am(p.new)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'talepler',filter:'id=eq.'+t.id},p=>{t.durum=p.new.durum;rs()}).subscribe();
+const i=h('input',{type:'text','aria-label':'Yetkiliye mesaj',placeholder:'Yetkiliye yazın'});
+const f=h('form',{class:'row2',onsubmit:async e=>{e.preventDefault();const v=i.value.trim();if(!v)return;i.value='';const r=await sb.from('mesajlar').insert({talep_id:t.id,yazan:'vatandas',metin:v}).select().single();if(r.data)am(r.data)}},i,h('button',{class:'p2'},'Gönder'));
+el.append(h('b',{},'Talep No: '+t.no),steps,h('div',{class:'k'},'Birim: '+(t.birim||'Çağrı Merkezi')),h('div',{class:'k'},'Yetkiliyle yazışma'),box,f);return el}
+document.getElementById('tl').onclick=async()=>{const{data}=await sb.from('talepler').select('*').order('created_at',{ascending:false});if(!data||!data.length)return bot('Henüz talebiniz yok.');bot('Talepleriniz:');chips(data.map(t=>[t.no+' · '+t.metin.slice(0,28),()=>add(takip(t))]))};
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const q=document.getElementById('q'),t=q.value.trim();if(!t)return;q.value='';me(t);handle(t)};
+</script></body></html>
